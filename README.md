@@ -5,6 +5,17 @@ guest check-in/out, reviews, messages and reports. Available in Russian, Kyrgyz 
 
 **Website (after start): http://localhost:8080**
 
+=======
+## Author
+
+| | |
+|---|---|
+| **Student** | Eldos Kubatov |
+| **Group** | COMSE-23 |
+| **Department** | Computer Science, Ala-Too International University |
+| **Advisor** | Erustan Erkebulanov |
+| **Project** | Bachelor thesis — H-Work / HotelWork KG |
+
 ## Technologies
 
 | Layer | Technology |
@@ -41,10 +52,27 @@ Useful commands: `docker compose logs -f backend` · `docker compose down` · `d
 * Roles with server-side permissions: Owner, Admin, Shift manager, Housekeeping manager, Employee.
 * Google sign-in, Gmail/SMTP e-mails, WhatsApp, Google Calendar and Maps links (optional, see `.env.example`).
 
+
 ## Production notes
 
 Set `SEED_DEMO=false`, use strong secrets and put HTTPS (Caddy / nginx) in front of the site.
 Database backup: `docker compose exec -T db pg_dump -U hotelwork hotelwork > backup.sql`.
+
+## Development
+=======
+
+## Production notes
+
+Set `SEED_DEMO=false`, use strong secrets and put HTTPS (Caddy / nginx) in front of the site.
+Database backup:
+```bash
+cd backend && mvn spring-boot:run        # API on :8080 (needs JDK 21, PostgreSQL)
+cd frontend && npm install && npm run dev   # http://localhost:5173
+```
+=======
+docker compose exec db pg_dump -U hotelwork -d hotelwork -f /tmp/backup.sql
+docker compose cp db:/tmp/backup.sql ./backup.sql
+```
 
 ## Development
 
