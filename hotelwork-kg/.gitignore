@@ -1,5 +1,7 @@
-backend/target/
-web/node_modules/
-web/dist/
-.idea/
-*.log
+.env
+node_modules
+dist
+target
+.idea
+*.iml
+secrets/

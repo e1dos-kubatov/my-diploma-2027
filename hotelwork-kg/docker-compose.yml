@@ -1,14 +1,63 @@
-# Optional PostgreSQL for the "postgres" Spring profile.
+# H-Work (HotelWork KG) — full stack: React web client, Spring Boot API, PostgreSQL, S3-compatible storage (SeaweedFS)
 services:
   db:
-    image: postgres:16
+    image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: hotelwork
       POSTGRES_USER: hotelwork
-      POSTGRES_PASSWORD: hotelwork
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotelwork -d hotelwork"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: chrislusf/seaweedfs:latest
+    restart: unless-stopped
+    command: server -s3 -dir=/data
+    volumes:
+      - miniodata:/data
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/hotelwork
+      DB_USER: hotelwork
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (32+ characters)}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      S3_ENDPOINT: http://minio:8333
+      S3_BUCKET: hotelwork-uploads
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-hotelwork}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-hotelwork-storage}
+      FCM_CREDENTIALS_PATH: ${FCM_CREDENTIALS_PATH:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      MAIL_ENABLED: ${MAIL_ENABLED:-false}
+      MAIL_HOST: ${MAIL_HOST:-smtp.gmail.com}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
 volumes:
   pgdata:
+  miniodata:
